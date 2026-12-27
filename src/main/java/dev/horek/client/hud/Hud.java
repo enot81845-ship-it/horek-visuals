@@ -1,6 +1,10 @@
 package dev.horek.client.hud;
 
 import dev.horek.client.Horek;
+import dev.horek.client.Nav;
+import dev.horek.events.Events;
+import dev.horek.gps.Gps;
+import java.time.Instant;
 import dev.horek.client.gui.Draw;
 import dev.horek.client.gui.HudEditorScreen;
 import dev.horek.client.world.WorldEffects;
@@ -18,6 +22,7 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -60,6 +65,10 @@ public final class Hud {
         potions(c, client, preview);
         targetHud(c, client, preview);
         keystrokes(c, client);
+        gps(c, client, preview);
+        events(c, preview);
+        stats(c, client);
+        cooldowns(c, client, preview);
     }
 
     private static Box place(DrawContext c, Module m, int w, int h) {
@@ -92,6 +101,88 @@ public final class Hud {
             Draw.text(c, ch, x, b.y() + 5, color);
             x += Draw.width(ch);
         }
+    }
+
+    private static void gps(DrawContext c, MinecraftClient client, boolean preview) {
+        Module m = Horek.module("gps");
+        if (!m.enabled || Nav.gps == null) return;
+        var p = Nav.gps.target();
+        List<String> lines = new ArrayList<>();
+        var player = client.player;
+        lines.add("Курс: " + Gps.heading(player.getYaw()));
+        if (p != null && p.world().equals(Nav.world())) {
+            float a = Gps.arrow(p, player.getX(), player.getZ(), player.getYaw());
+            String arrow = Math.abs(a) < 22 ? "↑" : Math.abs(a) > 158 ? "↓" : a > 0 ? "→" : "←";
+            lines.add(arrow + " " + p.name() + "  " + Math.round(Gps.distance(p, player.getX(), player.getZ())) + " м");
+            lines.add((int) p.x() + " " + (int) p.y() + " " + (int) p.z());
+        } else if (p != null) {
+            lines.add(p.name() + ": другое измерение");
+        }
+        list(c, m, lines);
+    }
+
+    private static void events(DrawContext c, boolean preview) {
+        Module m = Horek.module("events");
+        if (!m.enabled) return;
+        Instant now = Instant.now();
+        List<String> lines = new ArrayList<>();
+        for (var n : Nav.EVENTS.upcoming(Nav.server(), now)) {
+            if (lines.size() >= m.num("count").i()) break;
+            lines.add(n.name() + "  " + Events.format(n.left(now)));
+        }
+        if (lines.isEmpty() && preview) lines.add("Ивенты: пример 12:45");
+        if (!lines.isEmpty()) list(c, m, lines);
+    }
+
+    private static final long START = System.currentTimeMillis();
+
+    private static void stats(DrawContext c, MinecraftClient client) {
+        Module m = Horek.module("stats");
+        if (!m.enabled) return;
+        var p = client.player;
+        List<String> lines = new ArrayList<>();
+        if (m.bool("speed").value)
+            lines.add(String.format("Скорость: %.1f б/с", Math.hypot(p.getX() - p.lastX, p.getZ() - p.lastZ) * 20));
+        if (m.bool("biome").value) client.world.getBiome(p.getBlockPos()).getKey()
+            .ifPresent(k -> lines.add("Биом: " + k.getValue().getPath()));
+        if (m.bool("dimension").value)
+            lines.add("Мир: " + client.world.getRegistryKey().getValue().getPath());
+        if (m.bool("session").value) {
+            long s = (System.currentTimeMillis() - START) / 1000;
+            lines.add(String.format("В игре: %d:%02d:%02d", s / 3600, s / 60 % 60, s % 60));
+        }
+        if (m.bool("totems").value) {
+            int n = 0;
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.size(); i++)
+                if (inv.getStack(i).isOf(Items.TOTEM_OF_UNDYING)) n += inv.getStack(i).getCount();
+            lines.add("Тотемы: " + n);
+        }
+        if (!lines.isEmpty()) list(c, m, lines);
+    }
+
+    private static void cooldowns(DrawContext c, MinecraftClient client, boolean preview) {
+        Module m = Horek.module("cooldowns");
+        if (!m.enabled) return;
+        var inv = client.player.getInventory();
+        Map<String, Integer> found = new LinkedHashMap<>();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack stack = inv.getStack(i);
+            if (stack.isEmpty()) continue;
+            float left = client.player.getItemCooldownManager().getCooldownProgress(stack, 0);
+            if (left > 0) found.put(stack.getName().getString(), Math.round(left * 100));
+        }
+        List<String> lines = new ArrayList<>();
+        found.forEach((name, left) -> lines.add(name + "  " + left + "%"));
+        if (lines.isEmpty() && preview) lines.add("Кулдаун 50%");
+        if (!lines.isEmpty()) list(c, m, lines);
+    }
+
+    private static void list(DrawContext c, Module m, List<String> lines) {
+        int w = lines.stream().mapToInt(Draw::width).max().orElse(0) + 12;
+        Box b = place(c, m, w, lines.size() * 11 + 7);
+        panel(c, b);
+        for (int i = 0; i < lines.size(); i++) Draw.text(c, lines.get(i), b.x() + 6, b.y() + 5 + i * 11, -1);
     }
 
     private static void info(DrawContext c, MinecraftClient client) {
