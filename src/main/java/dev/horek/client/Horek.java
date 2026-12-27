@@ -37,6 +37,7 @@ public final class Horek implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CONFIGS.load();
+        Nav.init();
 
         KeyBinding.Category category = KeyBinding.Category.create(Identifier.of("horek", "general"));
         menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -49,6 +50,7 @@ public final class Horek implements ClientModInitializer {
                 if (client.currentScreen == null) client.setScreen(new MenuScreen());
             }
             WorldEffects.tick(client);
+            Nav.tick(client);
         });
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (world.isClient() && !player.isSpectator()) WorldEffects.onAttack(player, entity);

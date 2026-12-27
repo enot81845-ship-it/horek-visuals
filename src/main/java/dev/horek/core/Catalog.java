@@ -97,6 +97,15 @@ public final class Catalog {
             .add(new Color("tint", "Тонировка", 0x10FF9A5A))
             .add(new Bool("lowHealth", "Пульс при низком здоровье", true));
 
+        add("newYear", "Новый год", "Снег, гирлянда и отсчёт в меню", Category.SCREEN, true)
+            .add(new Num("flakes", "Снежинки", 80, 0, 200, 10));
+        add("gps", "GPS", "Метки: /horek add, go, list, del, off", Category.HUD, true)
+            .position(0.5, 0.04);
+        add("events", "Ивенты", "Расписание из config/horek/events.txt", Category.HUD, true)
+            .add(new Bool("notify", "Уведомления", true))
+            .add(new Num("warn", "Предупредить за, мин", 5, 1, 30, 1))
+            .add(new Num("count", "Сколько показывать", 2, 1, 5, 1))
+            .position(0.99, 0.05);
         add("watermark", "Водяной знак", "Название мода в углу", Category.HUD, true)
             .position(0.01, 0.01);
         add("info", "Инфо-панель", "FPS, пинг, координаты, направление", Category.HUD, true)

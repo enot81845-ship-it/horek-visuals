@@ -1,6 +1,10 @@
 package dev.horek.client.hud;
 
 import dev.horek.client.Horek;
+import dev.horek.client.Nav;
+import dev.horek.events.Events;
+import dev.horek.gps.Gps;
+import java.time.Instant;
 import dev.horek.client.gui.Draw;
 import dev.horek.client.gui.HudEditorScreen;
 import dev.horek.client.world.WorldEffects;
@@ -60,6 +64,8 @@ public final class Hud {
         potions(c, client, preview);
         targetHud(c, client, preview);
         keystrokes(c, client);
+        gps(c, client, preview);
+        events(c, preview);
     }
 
     private static Box place(DrawContext c, Module m, int w, int h) {
@@ -92,6 +98,44 @@ public final class Hud {
             Draw.text(c, ch, x, b.y() + 5, color);
             x += Draw.width(ch);
         }
+    }
+
+    private static void gps(DrawContext c, MinecraftClient client, boolean preview) {
+        Module m = Horek.module("gps");
+        if (!m.enabled || Nav.gps == null) return;
+        var p = Nav.gps.target();
+        List<String> lines = new ArrayList<>();
+        var player = client.player;
+        lines.add("Курс: " + Gps.heading(player.getYaw()));
+        if (p != null && p.world().equals(Nav.world())) {
+            float a = Gps.arrow(p, player.getX(), player.getZ(), player.getYaw());
+            String arrow = Math.abs(a) < 22 ? "↑" : Math.abs(a) > 158 ? "↓" : a > 0 ? "→" : "←";
+            lines.add(arrow + " " + p.name() + "  " + Math.round(Gps.distance(p, player.getX(), player.getZ())) + " м");
+            lines.add((int) p.x() + " " + (int) p.y() + " " + (int) p.z());
+        } else if (p != null) {
+            lines.add(p.name() + ": другое измерение");
+        }
+        list(c, m, lines);
+    }
+
+    private static void events(DrawContext c, boolean preview) {
+        Module m = Horek.module("events");
+        if (!m.enabled) return;
+        Instant now = Instant.now();
+        List<String> lines = new ArrayList<>();
+        for (var n : Nav.EVENTS.upcoming(Nav.server(), now)) {
+            if (lines.size() >= m.num("count").i()) break;
+            lines.add(n.name() + "  " + Events.format(n.left(now)));
+        }
+        if (lines.isEmpty() && preview) lines.add("Ивенты: пример 12:45");
+        if (!lines.isEmpty()) list(c, m, lines);
+    }
+
+    private static void list(DrawContext c, Module m, List<String> lines) {
+        int w = lines.stream().mapToInt(Draw::width).max().orElse(0) + 12;
+        Box b = place(c, m, w, lines.size() * 11 + 7);
+        panel(c, b);
+        for (int i = 0; i < lines.size(); i++) Draw.text(c, lines.get(i), b.x() + 6, b.y() + 5 + i * 11, -1);
     }
 
     private static void info(DrawContext c, MinecraftClient client) {
