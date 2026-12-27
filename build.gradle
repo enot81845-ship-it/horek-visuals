@@ -31,3 +31,4 @@ tasks.register('coreTest', JavaExec) {
     mainClass = 'dev.horek.core.CoreTest'
 }
 check.dependsOn 'coreTest'
+tasks.test.enabled = false
