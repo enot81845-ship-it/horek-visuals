@@ -71,8 +71,6 @@ public final class MenuScreen extends Screen {
     @Override
     public void render(DrawContext c, int mouseX, int mouseY, float delta) {
         super.render(c, mouseX, mouseY, delta);
-        var ny = Horek.module("newYear");
-        if (ny.enabled) Snow.render(c, width, height, ny.num("flakes").i());
         hits.clear();
         long now = System.currentTimeMillis();
         float open = Anim.easeOut(appear.update(1, speed() * 0.6f, now));
