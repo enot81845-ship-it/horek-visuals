@@ -129,7 +129,7 @@ public final class WorldEffects {
     public static void render(WorldRenderContext context) {
         MinecraftClient client = MinecraftClient.getInstance();
         ClientPlayerEntity player = client.player;
-        MatrixStack matrices = context.matrixStack();
+        MatrixStack matrices = context.matrices();
         VertexConsumerProvider consumers = context.consumers();
         if (player == null || client.world == null || matrices == null || consumers == null) return;
 
