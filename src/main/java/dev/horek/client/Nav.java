@@ -29,12 +29,43 @@ public final class Nav {
     public static Gps gps;
     private static boolean wasDead;
 
+    private static final java.util.Set<String> FRIENDS = new java.util.HashSet<>();
+
+    public static boolean hasMascot(String name) {
+        var self = MinecraftClient.getInstance().player;
+        return FRIENDS.contains(name.toLowerCase()) || self != null && self.getName().getString().equals(name);
+    }
+
+    private static void loadFriends() throws IOException {
+        Path f = DIR.resolve("friends.txt");
+        if (!Files.exists(f)) Files.writeString(f, "");
+        FRIENDS.clear();
+        for (String s : Files.readAllLines(f)) if (!s.isBlank()) FRIENDS.add(s.strip().toLowerCase());
+    }
+
     public static void init() {
+        // клик по строке с координатами ивента ведёт GPS к ним
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.MODIFY_GAME.register((message, overlay) -> {
+            if (overlay || server().isEmpty() || !Horek.module("gps").enabled) return message;
+            var pos = dev.horek.events.Coords.parse(message.getString());
+            if (pos == null) return message;
+            var click = new net.minecraft.text.ClickEvent.RunCommand("/horek event " + pos.x() + " " + pos.z());
+            return Text.empty().styled(s -> s.withClickEvent(click))
+                .append(message)
+                .append(Text.literal(" [➤ Вести]").styled(s -> s.withColor(0xFFC85A).withBold(true)));
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (overlay || server().isEmpty() || !Horek.module("gps").enabled
+                    || !Horek.module("gps").bool("auto").value) return;
+            var pos = dev.horek.events.Coords.parse(message.getString());
+            if (pos != null) toEvent(pos);
+        });
         try {
             Files.createDirectories(DIR);
             if (!Files.exists(SCHEDULE)) Files.writeString(SCHEDULE,
                 "# сервер;название;когда (время московское)\n# funtime;Название;18:00\n# reallyworld;Название;2026-12-31T20:00\n");
             EVENTS.load(SCHEDULE);
+            loadFriends();
             gps = new Gps(DIR.resolve("points.tsv"));
         } catch (IOException e) {
             System.err.println("Horek: " + e);
@@ -64,15 +95,31 @@ public final class Nav {
                     say(c.getSource(), p.name() + ": " + (int) p.x() + " " + (int) p.y() + " " + (int) p.z());
                 return 1;
             }))
+            .then(literal("event")
+                .then(argument("x", com.mojang.brigadier.arguments.IntegerArgumentType.integer())
+                .then(argument("z", com.mojang.brigadier.arguments.IntegerArgumentType.integer()).executes(c -> {
+                    toEvent(new dev.horek.events.Coords.Pos(
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "x"), -1000,
+                        com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "z")));
+                    return say(c.getSource(), "Веду к ивенту");
+                }))))
             .then(literal("off").executes(c -> { gps.select(null); return 1; }))
             .then(literal("reload").executes(c -> {
                 try {
                     EVENTS.load(SCHEDULE);
+                    loadFriends();
                 } catch (IOException e) {
                     return say(c.getSource(), "Не удалось прочитать events.txt");
                 }
                 return say(c.getSource(), "Расписание загружено, ошибок: " + EVENTS.errors().size());
             }))));
+    }
+
+    private static void toEvent(dev.horek.events.Coords.Pos pos) {
+        var player = MinecraftClient.getInstance().player;
+        if (gps == null || player == null) return;
+        double y = pos.y() == -1000 ? player.getY() : pos.y();
+        gps.select(new Gps.Point("Ивент", world(), pos.x(), y, pos.z(), 0xFFFFC85A));
     }
 
     private static int say(FabricClientCommandSource s, String text) {

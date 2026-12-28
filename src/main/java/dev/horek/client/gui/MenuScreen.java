@@ -81,8 +81,11 @@ public final class MenuScreen extends Screen {
         Module theme = Horek.module("theme");
         int accent = Horek.accent(0);
 
+        Draw.rounded(c, x - 1, y - 1, w + 2, h + 2, 9, accent);
         Draw.rounded(c, x, y, w, h, 8, 0xF0101018);
         Draw.rounded(c, x, y, 88, h, 8, 0xFF161622);
+        Draw.gradient(c, x + 8, y, w - 16, 2, accent, theme.color("accent2").get(now, 0.25f));
+        if (h >= 240 && Horek.module("mascot").enabled) Mascot.draw(c, x + 20, y + h - 82, 3);
         Draw.text(c, "HOREK", x + 12, y + 12, accent);
         Draw.text(c, "visuals", x + 12, y + 23, theme.color("accent2").get(now, 0.25f));
 
@@ -141,6 +144,7 @@ public final class MenuScreen extends Screen {
             boolean isTheme = m.category == Module.Category.THEME;
             boolean expanded = isTheme || OPEN.contains(m.id);
             Draw.rounded(c, left, y, right - left, 28, 5, 0xFF1C1C2A);
+            if (!isTheme && m.enabled) Draw.rounded(c, left, y + 5, 3, 18, 1, Horek.accent(0));
             Draw.text(c, m.name, left + 8, y + 5, -1);
             Draw.text(c, textRenderer.trimToWidth(m.description, right - left - 44), left + 8, y + 16, 0xFF77778C);
             if (!isTheme) {

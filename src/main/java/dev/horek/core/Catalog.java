@@ -100,6 +100,7 @@ public final class Catalog {
         add("newYear", "Новый год", "Снег, гирлянда и отсчёт в меню", Category.SCREEN, true)
             .add(new Num("flakes", "Снежинки", 80, 0, 200, 10));
         add("gps", "GPS", "Метки: /horek add, go, list, del, off", Category.HUD, true)
+            .add(new Bool("auto", "Вести сразу, без клика", false))
             .position(0.5, 0.04);
         add("events", "Ивенты", "Расписание из config/horek/events.txt", Category.HUD, true)
             .add(new Bool("notify", "Уведомления", true))
@@ -123,6 +124,12 @@ public final class Catalog {
             .position(0.01, 0.3);
         add("cooldowns", "Кулдауны", "Перезарядка предметов", Category.HUD, true)
             .position(0.5, 0.7);
+        add("mascot", "Маскот", "Хорёк у ника (свой и друзей) и в меню", Category.SCREEN, true);
+        add("lowFire", "Низкий огонь", "Огонь меньше закрывает обзор", Category.SCREEN, true)
+            .add(new Num("height", "Опустить", 0.3, 0.0, 0.6, 0.05));
+        add("lowHands", "Низкие руки", "Щит и предметы ниже", Category.SCREEN, false)
+            .add(new Num("height", "Опустить", 0.15, 0.0, 0.5, 0.05));
+        add("noHurtCam", "Без тряски", "Камера не дёргается при уроне", Category.SCREEN, false);
         add("watermark", "Водяной знак", "Название мода в углу", Category.HUD, true)
             .position(0.01, 0.01);
         add("info", "Инфо-панель", "FPS, пинг, координаты, направление", Category.HUD, true)
